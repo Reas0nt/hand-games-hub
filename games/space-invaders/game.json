@@ -1,7 +1,7 @@
 {
   "id": "space-invaders",
-  "title": "Space Invaders",
-  "description": "Move your hand to steer the ship. Pinch to shoot.",
+  "title": "Invasores Espaciales",
+  "description": "Mueve la mano para controlar la nave y pellizca para disparar.",
   "entry": "SpaceInvadersHandControl.py",
   "thumbnail": "Recursos/SpaceShip.png",
   "python": null,

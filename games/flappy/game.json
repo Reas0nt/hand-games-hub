@@ -1,7 +1,7 @@
 {
   "id": "flappy",
-  "title": "Flappy Hand",
-  "description": "Raise and lower your hand to fly.",
+  "title": "Flappy Mano",
+  "description": "Sube y baja la mano para volar y esquivar las tuberías.",
   "entry": "flappy_cam.py",
   "thumbnail": null,
   "python": null,

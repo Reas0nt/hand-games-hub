@@ -22,8 +22,8 @@ CAMERA_ATTEMPTS = 3
 CAMERA_RETRY_DELAY_S = 0.5
 GAME_EXIT_PAUSE_S = 0.5
 WINDOW_SIZE = (1280, 720)
-MODEL_MISSING_TEXT = "Hand model missing: models/hand_landmarker.task"
-CAMERA_UNAVAILABLE_TEXT = "Camera not available - use keyboard"
+MODEL_MISSING_TEXT = "Falta el modelo de mano: models/hand_landmarker.task"
+CAMERA_UNAVAILABLE_TEXT = "Cámara no disponible — usa el teclado"
 
 
 def open_display() -> pygame.Surface:
@@ -31,7 +31,7 @@ def open_display() -> pygame.Surface:
         screen = pygame.display.set_mode(WINDOW_SIZE)
     else:
         screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-    pygame.display.set_caption("Game Hub")
+    pygame.display.set_caption("Centro de Juegos")
     return screen
 
 
@@ -47,9 +47,9 @@ def launch_game(
     tracker: HandTracker,
     model_path: Path,
     fonts: dict,
-) -> str | None:
-    """Run a game in a child process and restore the hub. Returns a banner or None."""
-    draw_message(pygame.display.get_surface(), fonts, f"Starting {game.title}...")
+) -> tuple[str | None, bool]:
+    """Run a game in a child process and restore the hub. Returns (banner, camera_ok)."""
+    draw_message(pygame.display.get_surface(), fonts, f"Iniciando {game.title}...")
     pygame.display.flip()
     tracker.close()
     time.sleep(GAME_EXIT_PAUSE_S)
@@ -62,7 +62,7 @@ def launch_game(
     open_display()
     pygame.event.clear()
     pygame.mouse.set_visible(False)
-    draw_message(pygame.display.get_surface(), fonts, "Loading camera...")
+    draw_message(pygame.display.get_surface(), fonts, "Cargando cámara...")
     pygame.display.flip()
 
     camera_error = None
@@ -73,9 +73,10 @@ def launch_game(
         if attempt < CAMERA_ATTEMPTS - 1:
             time.sleep(CAMERA_RETRY_DELAY_S)
 
+    camera_ok = camera_error is None
     if not result.ok:
-        return f"{game.title} failed: {result.message}"
-    return camera_error
+        return (f"{game.title} falló: {result.message}", camera_ok)
+    return (camera_error, camera_ok)
 
 
 def main() -> int:
@@ -96,6 +97,7 @@ def main() -> int:
 
     tracker = HandTracker(model_path, camera_index)
     error_text = open_tracker(tracker, model_path)
+    camera_ok = error_text is None
     error_until = time.monotonic() + ERROR_DISPLAY_S if error_text else 0.0
 
     selection = SelectionTracker(len(games))
@@ -124,6 +126,7 @@ def main() -> int:
                     keyboard_launch = True
                 elif event.key == pygame.K_F5:
                     error_text = open_tracker(tracker, model_path)
+                    camera_ok = error_text is None
                     error_until = now + ERROR_DISPLAY_S if error_text else 0.0
 
         if not running:
@@ -145,7 +148,7 @@ def main() -> int:
             hold.reset()
 
         if gesture_fired or keyboard_launch:
-            error_text = launch_game(games[selection.index], tracker, model_path, fonts)
+            error_text, camera_ok = launch_game(games[selection.index], tracker, model_path, fonts)
             error_until = time.monotonic() + ERROR_DISPLAY_S if error_text else 0.0
             cooldown_until = time.monotonic() + RETURN_COOLDOWN_S
             pinch.update(None)
@@ -168,6 +171,9 @@ def main() -> int:
             landmarks is not None,
             hand.rgb,
             error_text,
+            landmarks=landmarks,
+            selection_bounds=(selection.lo, selection.hi),
+            camera_available=camera_ok,
         )
         pygame.display.flip()
         clock.tick(FPS)
