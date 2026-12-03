@@ -11,7 +11,7 @@ GAME_DIR = Path(__file__).resolve().parents[1] / "games" / "escape-drive"
 if str(GAME_DIR) not in sys.path:
     sys.path.insert(0, str(GAME_DIR))
 
-from drive_logic import DriveConfig, DriveWorld, Obstacle, SpeedController
+from drive_logic import OBSTACLE_KINDS, DriveConfig, DriveWorld, Obstacle, SpeedController
 
 
 def _accelerate(controller: SpeedController) -> SpeedController:
@@ -167,6 +167,38 @@ def test_collision_costs_a_life_hits_slows_and_grants_invulnerability():
 
     assert world.hits == 2
     assert world.lives == 1
+
+
+def test_spawned_obstacles_get_a_known_kind_and_keep_it_while_moving():
+    config = replace(DriveConfig(), chaser_start_gap=10000.0, lives=100)
+    world = DriveWorld(config, random.Random(11))
+
+    seen = set()
+    for _ in range(400):
+        world.step(0.1, 0.0, 0.5)
+        for obstacle in world.obstacles:
+            assert obstacle.kind in OBSTACLE_KINDS
+            seen.add(obstacle.kind)
+    assert len(seen) > 1
+
+    world.obstacles = [Obstacle(0.5, 50.0, "barrels")]
+    world.step(0.1, 0.0, 0.5)
+    assert world.obstacles[0].kind == "barrels"
+
+
+def test_obstacle_kind_defaults_to_the_first_kind():
+    assert Obstacle(0.0, 10.0).kind == OBSTACLE_KINDS[0]
+
+
+def test_invulnerability_is_exposed_after_a_hit():
+    config = DriveConfig()
+    world = DriveWorld(config, random.Random(3))
+    assert world.invulnerable_s == 0.0
+
+    world.obstacles = [Obstacle(world.player_x, 0.1)]
+    world.step(0.1, 0.0, 1.0)
+
+    assert world.invulnerable_s == pytest.approx(config.invulnerable_s)
 
 
 def test_chaser_gap_catch_ends_the_game():

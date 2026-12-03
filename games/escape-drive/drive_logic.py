@@ -10,6 +10,8 @@ from dataclasses import dataclass
 SPAWN_RAMP_S = 120.0
 ROAD_LIMIT = 1.0
 SPAWN_X_LIMIT = 0.85
+# Visual variants only: every kind shares the same hit box.
+OBSTACLE_KINDS = ("cones", "barrier", "barrels", "rock", "car")
 
 
 def _clamp(value: float, low: float, high: float) -> float:
@@ -122,6 +124,7 @@ class SpeedController:
 class Obstacle:
     x: float
     z: float
+    kind: str = OBSTACLE_KINDS[0]
 
 
 class DriveWorld:
@@ -151,6 +154,11 @@ class DriveWorld:
     def score(self) -> int:
         return int(self.distance)
 
+    @property
+    def invulnerable_s(self) -> float:
+        """Seconds of hit protection left; renderers blink the car meanwhile."""
+        return self._invulnerable_s
+
     def _spawn_interval(self) -> float:
         progress = _clamp(self.time_s / SPAWN_RAMP_S, 0.0, 1.0)
         config = self.config
@@ -174,7 +182,7 @@ class DriveWorld:
                     self.speed_controller.slow(config.hit_slowdown)
                     self._invulnerable_s = config.invulnerable_s
                 continue
-            remaining.append(Obstacle(obstacle.x, z))
+            remaining.append(Obstacle(obstacle.x, z, obstacle.kind))
         self.obstacles = remaining
 
     def _spawn_obstacles(self, dt: float) -> None:
@@ -182,7 +190,8 @@ class DriveWorld:
         while self._spawn_timer >= self._spawn_interval():
             self._spawn_timer -= self._spawn_interval()
             x = self.rng.uniform(-SPAWN_X_LIMIT, SPAWN_X_LIMIT)
-            self.obstacles.append(Obstacle(x, self.config.draw_distance))
+            kind = self.rng.choice(OBSTACLE_KINDS)
+            self.obstacles.append(Obstacle(x, self.config.draw_distance, kind))
 
     def step(self, dt: float, steer: float, focus: float) -> None:
         if self.over:
