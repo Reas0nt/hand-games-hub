@@ -1,11 +1,11 @@
 # Hub de Juegos
 
 Lanzador de juegos controlado con la mano. Muestra en pantalla los juegos
-definidos en `games.json`. Mueve la mano a la izquierda o a la derecha para
-elegir un juego y luego haz el gesto de pinza (pulgar con índice) y mantenlo
-para iniciarlo. Al salir del juego vuelves al hub.
+descubiertos automáticamente en `games/`. Mover la mano a la izquierda o a la
+derecha para elegir un juego y mantener la pinza (pulgar con índice) durante
+unos 0,8 s para iniciarlo. Al salir del juego, el hub vuelve a aparecer.
 
-El hub y ambos juegos comparten un mismo entorno virtual de Python (`.venv`).
+El hub y todos los juegos comparten un mismo entorno virtual de Python (`.venv`).
 
 ## Acerca del proyecto
 
@@ -21,6 +21,28 @@ Los juegos están copiados dentro de este repositorio. Space Invaders se migró 
 la API antigua `mp.solutions` a la API Tasks de MediaPipe, para que ambos juegos
 compartan `mediapipe==1.2.3`.
 
+## Estructura de carpetas
+
+```text
+.
+├── handkit/                  # cámara y gestos compartidos (env.py, gestures.py, tracker.py)
+├── hub_app/                  # hub (config.py, launcher.py, selection.py, ui.py, app.py)
+├── games/
+│   ├── _template/            # plantilla; no se muestra en el hub
+│   ├── space-invaders/       # game.json, código y recursos
+│   └── flappy/               # game.json y código
+├── models/
+│   └── hand_landmarker.task  # única copia del modelo
+├── tests/
+├── .claude/skills/           # add-game, port-game, handkit, hub-testing
+├── hub.py
+├── run.bat / run.sh
+└── requirements.txt
+```
+
+El hub detecta los juegos leyendo `game.json` en cada carpeta de `games/`; no
+existe un `games.json` central.
+
 ## Requisitos
 
 - Python 3.12
@@ -35,7 +57,7 @@ pygame-ce==2.5.8
 pytest==9.2.0
 ```
 
-`mediapipe` instala también `opencv-contrib-python` y `numpy`. No instales
+`mediapipe` instala también `opencv-contrib-python` y `numpy`. No instalar
 `opencv-python` ni `pygame` por separado, porque entran en conflicto.
 
 ## Instalación
@@ -63,7 +85,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Si usas [uv](https://docs.astral.sh/uv/), también sirve:
+Si se usa [uv](https://docs.astral.sh/uv/), también sirve:
 
 ```sh
 uv venv --python 3.12 .venv
@@ -72,9 +94,9 @@ uv pip install --python .venv/bin/python -r requirements.txt
 
 ### 3. Ejecutar
 
-- **Windows**: doble clic en `run.bat`, o ejecuta `run.bat` en la terminal.
+- **Windows**: doble clic en `run.bat`, o ejecutar `run.bat` en la terminal.
 - **Linux**: `./run.sh` (el archivo ya tiene permiso de ejecución en el
-  repositorio; si no, usa `chmod +x run.sh`).
+  repositorio; si no, usar `chmod +x run.sh`).
 
 ## Controles
 
@@ -90,32 +112,55 @@ pinza hecha dentro del juego no inicie otro.
 
 ## Variables de entorno
 
-- `HUB_CAMERA_INDEX`: índice de la cámara a usar (por defecto `0`).
-- `HUB_WINDOWED=1`: ejecuta en una ventana de 1280x720 en lugar de pantalla
-  completa.
+- `HUB_CAMERA_INDEX`: índice de la cámara (por defecto `0`). El hub lo usa y lo
+  pasa a los juegos; Flappy también toma `0` por defecto.
+- `HANDKIT_MODEL_PATH`: ruta al modelo `hand_landmarker.task` (por defecto
+  `models/hand_landmarker.task`). El hub la pasa a los juegos.
+- `HUB_WINDOWED=1`: ejecuta el hub en una ventana de 1280x720 en lugar de
+  pantalla completa.
 
 ## Agregar un juego
 
-Agrega un objeto a la lista `games` en `games.json`:
+Copiar `games/_template/` a `games/<id>/` y editar el `game.json` de la nueva
+carpeta:
 
 ```json
 {
   "id": "my-game",
   "title": "My Game",
   "description": "Short hint shown under the card.",
-  "dir": "games/my-game",
   "entry": "main.py",
-  "thumbnail": "thumb.png",
-  "python": null
+  "thumbnail": null,
+  "python": null,
+  "order": 100
 }
 ```
 
-- `dir` es relativo a la carpeta del hub. `entry` es relativo a `dir`.
-- `thumbnail` es relativo a la carpeta del juego. Usa `null` u omítelo para
-  mostrar una tarjeta de color.
-- `python` es opcional. Las rutas relativas se resuelven desde la carpeta del
-  hub. Si se omite, el juego se ejecuta con el Python del hub (`.venv`).
-- `id` debe ser único.
+- `id` debe ser igual al nombre de la carpeta.
+- `entry` es relativo a la carpeta del juego y debe existir como archivo.
+- `thumbnail` es relativo a la carpeta del juego. Usar `null` u omitirlo para
+  mostrar una tarjeta de color; si el archivo no existe, tampoco se muestra.
+- `python` es opcional y se resuelve desde la carpeta del hub. Con `null`, el
+  juego se ejecuta con el Python del hub (`.venv`).
+- `order` es un entero (por defecto `100`). Los juegos se ordenan por
+  `(order, id)`.
+
+Las carpetas cuyo nombre empieza con `_` o `.` se ignoran, al igual que las
+carpetas sin `game.json`. Un manifiesto inválido impide que el hub arranque.
+
+Para implementar el juego, usar `handkit` (cámara, gestos y variables de
+entorno). Los archivos de datos deben ser relativos a la carpeta del juego,
+porque el hub inicia cada juego con esa carpeta como directorio de trabajo. Una
+salida con código `0` se considera normal; cualquier otro código muestra en el
+hub la última línea de error del juego.
+
+La guía para agentes de código está en [AGENTS.md](AGENTS.md). Los skills del
+proyecto están en [`.claude/skills/`](.claude/skills/):
+
+- [`add-game`](.claude/skills/add-game/SKILL.md): agregar un juego desde la plantilla.
+- [`port-game`](.claude/skills/port-game/SKILL.md): incorporar un juego externo.
+- [`handkit`](.claude/skills/handkit/SKILL.md): API e invariantes del kit compartido.
+- [`hub-testing`](.claude/skills/hub-testing/SKILL.md): ejecutar y ampliar los tests.
 
 ## Ejecutar los tests
 
@@ -128,12 +173,16 @@ En Windows: `.venv\Scripts\python -m pytest -q`.
 ## Solución de problemas
 
 - **"Camera not available - use keyboard"**: otra aplicación puede estar usando
-  la cámara. Ciérrala y presiona F5, o define `HUB_CAMERA_INDEX` con otra
-  cámara.
-- **"Hand model missing"**: falta `models/hand_landmarker.task`. Recupéralo del
-  repositorio.
+  la cámara. Cerrarla y presionar F5, o definir `HUB_CAMERA_INDEX` con otro
+  índice.
+- **"Hand model missing: models/hand_landmarker.task"**: falta la copia
+  compartida del modelo en `models/hand_landmarker.task`. Recuperarla del
+  repositorio; no es necesario copiarla en la carpeta de cada juego.
+- **Flappy no abre la cámara**: por defecto usa la cámara `0`. Definir
+  `HUB_CAMERA_INDEX` para elegir otra; si el índice elegido falla, el juego
+  intenta con la cámara `0`.
 - **`module 'mediapipe' has no attribute 'solutions'`**: código antiguo. Todo el
-  proyecto usa la API Tasks de MediaPipe (`mediapipe==1.2.3`). Actualiza el
-  archivo y reinstala con `requirements.txt`.
+  proyecto usa la API Tasks de MediaPipe (`mediapipe==1.2.3`). Actualizar el
+  archivo y reinstalar con `requirements.txt`.
 - **Un juego falla justo al iniciar**: el mensaje de error en el hub muestra la
   última línea de la salida de error del juego.
