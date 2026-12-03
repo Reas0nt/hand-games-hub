@@ -5,7 +5,7 @@ Never raises on camera or detector failure: read() returns an empty HandFrame.
 
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
@@ -24,12 +24,19 @@ CAPTURE_HEIGHT = 240
 class HandFrame:
     landmarks: list[Landmark] | None
     rgb: np.ndarray | None
+    hands: list[list[Landmark]] = field(default_factory=list)
 
 
 class HandTracker:
-    def __init__(self, model_path: Path, camera_index: int = 0) -> None:
+    def __init__(
+        self,
+        model_path: Path,
+        camera_index: int = 0,
+        num_hands: int = 1,
+    ) -> None:
         self.model_path = Path(model_path)
         self.camera_index = camera_index
+        self.num_hands = max(1, int(num_hands))
         self._cap = None
         self._landmarker = None
         self._last_ts_ms = -1
@@ -40,7 +47,7 @@ class HandTracker:
             options = vision.HandLandmarkerOptions(
                 base_options=mp_python.BaseOptions(model_asset_path=str(self.model_path)),
                 running_mode=vision.RunningMode.VIDEO,
-                num_hands=1,
+                num_hands=self.num_hands,
                 min_hand_detection_confidence=0.6,
                 min_tracking_confidence=0.5,
             )
@@ -87,10 +94,12 @@ class HandTracker:
             image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
             result = self._landmarker.detect_for_video(image, self._next_timestamp_ms())
 
-            landmarks = None
-            if result.hand_landmarks:
-                landmarks = [(lm.x, lm.y) for lm in result.hand_landmarks[0]]
-            return HandFrame(landmarks, rgb)
+            hands = [
+                [(lm.x, lm.y) for lm in hand_lms]
+                for hand_lms in (result.hand_landmarks or [])
+            ]
+            landmarks = hands[0] if hands else None
+            return HandFrame(landmarks, rgb, hands)
         except Exception:
             return empty
 

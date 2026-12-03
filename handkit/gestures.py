@@ -12,9 +12,15 @@ WRIST = 0
 THUMB_TIP = 4
 INDEX_TIP = 8
 MIDDLE_MCP = 9
+MIDDLE_TIP = 12
+RING_TIP = 16
+PINKY_TIP = 20
+FINGER_TIPS = (INDEX_TIP, MIDDLE_TIP, RING_TIP, PINKY_TIP)
 
 PINCH_ON_RATIO = 0.35
 PINCH_OFF_RATIO = 0.50
+GRIP_ON_RATIO = 1.25
+GRIP_OFF_RATIO = 1.45
 HOLD_TO_CONFIRM_S = 0.8
 
 
@@ -26,6 +32,17 @@ def pinch_ratio(landmarks: list[Landmark]) -> float:
     """Thumb-index distance normalized by palm size (wrist to middle MCP)."""
     palm = max(_distance(landmarks[WRIST], landmarks[MIDDLE_MCP]), 1e-6)
     return _distance(landmarks[THUMB_TIP], landmarks[INDEX_TIP]) / palm
+
+
+def grip_ratio(landmarks: list[Landmark]) -> float:
+    """Mean finger-tip-to-wrist distance normalized by palm size.
+
+    Open hands sit around ~1.8; a closed fist / wheel grip drops below ~1.25.
+    """
+    palm = max(_distance(landmarks[WRIST], landmarks[MIDDLE_MCP]), 1e-6)
+    wrist = landmarks[WRIST]
+    total = sum(_distance(wrist, landmarks[tip]) for tip in FINGER_TIPS)
+    return (total / len(FINGER_TIPS)) / palm
 
 
 class PinchDetector:
@@ -44,6 +61,24 @@ class PinchDetector:
         else:
             self.pinched = ratio < self.on
         return self.pinched
+
+
+class GripDetector:
+    """Hysteresis closed-hand detector: grips below `on`, releases above `off`."""
+
+    def __init__(self, on: float = GRIP_ON_RATIO, off: float = GRIP_OFF_RATIO) -> None:
+        self.on = on
+        self.off = off
+        self.gripping = False
+
+    def update(self, ratio: float | None) -> bool:
+        if ratio is None:
+            self.gripping = False
+        elif self.gripping:
+            self.gripping = ratio < self.off
+        else:
+            self.gripping = ratio < self.on
+        return self.gripping
 
 
 class HoldConfirm:
