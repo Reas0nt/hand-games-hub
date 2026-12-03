@@ -191,10 +191,14 @@ def play_sfx(sfx):
 # ---------------------------------------------------------
 # 4. Detector de Manos (MediaPipe HandLandmarker)
 # ---------------------------------------------------------
-hand_model_filename = "hand_landmarker.task"
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+hand_model_filename = os.environ.get("HANDKIT_MODEL_PATH") or os.path.join(REPO_ROOT, "models", "hand_landmarker.task")
 if not os.path.exists(hand_model_filename):
     url = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task"
     print("Descargando modelo de detección de manos (MediaPipe)...")
+    model_dir = os.path.dirname(hand_model_filename)
+    if model_dir:
+        os.makedirs(model_dir, exist_ok=True)
     urllib.request.urlretrieve(url, hand_model_filename)
 
 base_options = python.BaseOptions(model_asset_path=hand_model_filename)
@@ -218,7 +222,14 @@ HAND_CONNECTIONS = [
 # ---------------------------------------------------------
 # Configuración de Selección de Cámara
 # ---------------------------------------------------------
-CAMERA_INDEX = 1  # 0 = Cámara integrada del notebook, 1 o 2 = Cámara USB / externa
+def camera_index_from_env():
+    try:
+        return int(os.environ.get("HUB_CAMERA_INDEX", "0"))
+    except ValueError:
+        return 0
+
+
+CAMERA_INDEX = camera_index_from_env()  # 0 = Cámara integrada del notebook, 1 o 2 = Cámara USB / externa
 
 cap = cv2.VideoCapture(CAMERA_INDEX)
 

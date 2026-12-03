@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Mapping
 
 from hub_app.config import GameEntry
 
@@ -43,16 +44,22 @@ def _interpreter_exists(python: str) -> bool:
     return Path(python).exists() or shutil.which(python) is not None
 
 
-def run_game(game: GameEntry, default_python: str) -> LaunchResult:
+def run_game(
+    game: GameEntry,
+    default_python: str,
+    env: Mapping[str, str] | None = None,
+) -> LaunchResult:
     python = resolve_python(game, default_python)
     if not _interpreter_exists(python):
         return LaunchResult(False, None, f"Python interpreter not found: {python}")
 
     command = build_command(game, python)
+    run_env = None if env is None else dict(env)
     try:
         completed = subprocess.run(
             command,
             cwd=game.dir,
+            env=run_env,
             stderr=subprocess.PIPE,
             text=True,
             errors="replace",

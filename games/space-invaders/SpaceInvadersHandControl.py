@@ -10,6 +10,19 @@ import os
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MODEL_PATH = os.environ.get("HANDKIT_MODEL_PATH") or os.path.join(REPO_ROOT, "models", "hand_landmarker.task")
+
+
+def camera_index_from_env():
+    try:
+        return int(os.environ.get("HUB_CAMERA_INDEX", "0"))
+    except ValueError:
+        return 0
+
+
+CAMERA_INDEX = camera_index_from_env()
+
 # Standard MediaPipe hand topology (21 landmarks) used to draw the skeleton
 HAND_CONNECTIONS = [
     (0, 1), (1, 2), (2, 3), (3, 4),                      # thumb
@@ -22,7 +35,7 @@ HAND_CONNECTIONS = [
 
 # --- Configuración de Mediapipe (Tasks API, mediapipe 1.2.3) ---
 hands = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
-    base_options=mp_python.BaseOptions(model_asset_path="hand_landmarker.task"),
+    base_options=mp_python.BaseOptions(model_asset_path=MODEL_PATH),
     running_mode=vision.RunningMode.IMAGE,
     num_hands=1,
     min_hand_detection_confidence=0.7,
@@ -263,7 +276,7 @@ class Enemy:
 # --- Bucle Principal ---
 
 def main():
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(CAMERA_INDEX)
     clock = pygame.time.Clock()
     font = pygame.font.SysFont("Arial", 36, bold=True)
     big_f = pygame.font.SysFont("Arial", 90, bold=True)

@@ -1,0 +1,9 @@
+{
+  "id": "space-invaders",
+  "title": "Space Invaders",
+  "description": "Move your hand to steer the ship. Pinch to shoot.",
+  "entry": "SpaceInvadersHandControl.py",
+  "thumbnail": "Recursos/SpaceShip.png",
+  "python": null,
+  "order": 10
+}

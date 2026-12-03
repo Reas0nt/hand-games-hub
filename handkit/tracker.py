@@ -14,7 +14,7 @@ import numpy as np
 from mediapipe.tasks import python as mp_python
 from mediapipe.tasks.python import vision
 
-from hub_app.gestures import Landmark
+from handkit.gestures import Landmark
 
 CAPTURE_WIDTH = 320
 CAPTURE_HEIGHT = 240

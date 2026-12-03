@@ -1,0 +1,9 @@
+{
+  "id": "my-game",
+  "title": "My Game",
+  "description": "A minimal hand-controlled game.",
+  "entry": "main.py",
+  "thumbnail": null,
+  "python": null,
+  "order": 100
+}
