@@ -13,7 +13,7 @@ TEMPLATE_DIR = GAMES_DIR / "_template"
 def test_repository_games_are_discovered_by_folder():
     games = discover_games(GAMES_DIR, REPO_ROOT)
 
-    assert [game.id for game in games] == ["space-invaders", "flappy"]
+    assert [game.id for game in games] == ["space-invaders", "flappy", "escape-drive"]
 
 
 @pytest.mark.skipif(not TEMPLATE_DIR.is_dir(), reason="template not present")
