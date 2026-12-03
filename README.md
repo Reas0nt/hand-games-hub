@@ -16,6 +16,7 @@ en Informática del Instituto Profesional Santo Tomás, sede Chillán, Chile.
 |-------|---------|----------------------|
 | Space Invaders: Hand Control Edition | `games/space-invaders` | [Reas0nt/SpaceInvaderHandControl](https://github.com/Reas0nt/SpaceInvaderHandControl) |
 | Flappy Hand | `games/flappy` | [Maikol2305/Flappy-Bird](https://github.com/Maikol2305/Flappy-Bird) |
+| Escape Drive (EEG) | `games/escape-drive` | Desarrollado en este repositorio |
 
 Los juegos están copiados dentro de este repositorio. Space Invaders se migró de
 la API antigua `mp.solutions` a la API Tasks de MediaPipe, para que ambos juegos
@@ -25,16 +26,18 @@ compartan `mediapipe==1.2.3`.
 
 ```text
 .
-├── handkit/                  # cámara y gestos compartidos (env.py, gestures.py, tracker.py)
+├── handkit/                  # cámara y gestos compartidos (env, gestures, tracker, axis, worker)
+├── eegkit/                   # sensor EEG compartido (thinkgear, signal, source)
 ├── hub_app/                  # hub (config.py, launcher.py, selection.py, ui.py, app.py)
 ├── games/
 │   ├── _template/            # plantilla; no se muestra en el hub
 │   ├── space-invaders/       # game.json, código y recursos
-│   └── flappy/               # game.json y código
+│   ├── flappy/               # game.json y código
+│   └── escape-drive/         # game.json, lógica, render y main
 ├── models/
 │   └── hand_landmarker.task  # única copia del modelo
 ├── tests/
-├── .claude/skills/           # add-game, port-game, handkit, hub-testing
+├── .claude/skills/           # add-game, port-game, handkit, eegkit, hub-testing
 ├── hub.py
 ├── run.bat / run.sh
 └── requirements.txt
@@ -54,8 +57,11 @@ Las dependencias están fijadas en `requirements.txt`:
 ```text
 mediapipe==1.2.3
 pygame-ce==2.5.8
+pyserial==3.5
 pytest==9.2.0
 ```
+
+`pyserial` solo se usa para leer el sensor EEG de Escape Drive.
 
 `mediapipe` instala también `opencv-contrib-python` y `numpy`. No instalar
 `opencv-python` ni `pygame` por separado, porque entran en conflicto.
@@ -118,6 +124,36 @@ pinza hecha dentro del juego no inicie otro.
   `models/hand_landmarker.task`). El hub la pasa a los juegos.
 - `HUB_WINDOWED=1`: ejecuta el hub en una ventana de 1280x720 en lugar de
   pantalla completa.
+- `EEG_PORT`: puerto serie del sensor EEG para Escape Drive (por ejemplo
+  `COM5` o `/dev/rfcomm0`). Sin esta variable, el juego usa EEG simulado.
+- `EEG_SIM=1`: fuerza el EEG simulado aunque `EEG_PORT` esté definida.
+
+## Escape Drive y el sensor EEG
+
+Escape Drive es un juego de conducción en primera persona: la mano controla la
+dirección y la concentración medida por EEG controla la velocidad. Si la
+concentración se mantiene muy baja durante 2 segundos, el auto frena. Una
+tormenta persigue al jugador; la partida termina si alcanza al auto o si se
+pierden las 3 vidas al chocar.
+
+El sensor MindLink (chip TGAM de NeuroSky) se comunica por Bluetooth clásico con
+el protocolo ThinkGear a 57600 baudios:
+
+1. Emparejar el sensor desde la configuración Bluetooth del sistema (el PIN
+   suele ser `0000` o `1234`).
+2. En Windows, buscar el puerto COM saliente asignado al sensor (Configuración de
+   Bluetooth > Más opciones > Puertos COM).
+3. Definir `EEG_PORT` con ese puerto antes de iniciar el hub.
+
+Dentro del juego, el menú permite calibrar la posición de la mano, calibrar el
+EEG (15 segundos de lectura) y activar o desactivar el modo simulado. En modo
+simulado, las flechas arriba/abajo fijan la concentración y `0` vuelve al modo
+automático. Las flechas izquierda/derecha también controlan la dirección.
+
+La concentración ("attention") es una estimación del propio sensor, se actualiza
+aproximadamente una vez por segundo y es sensible al ruido y a los parpadeos. El
+juego la trata como una señal de control experimental, no como una medición
+precisa del esfuerzo mental.
 
 ## Agregar un juego
 

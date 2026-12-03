@@ -17,6 +17,8 @@ Use when writing or changing code that reads the camera, detects hands, or share
 | `handkit/env.py` | Pure env helpers: `model_path`, `camera_index`, `windowed`, `child_env`. |
 | `handkit/gestures.py` | Pure landmark math: `Landmark = tuple[float, float]`, indices `WRIST=0`, `THUMB_TIP=4`, `INDEX_TIP=8`, `MIDDLE_MCP=9`, plus `pinch_ratio`, `PinchDetector`, `HoldConfirm`. |
 | `handkit/tracker.py` | `HandTracker` and `HandFrame`: webcam capture and MediaPipe Tasks detection. |
+| `handkit/axis.py` | Pure `SteeringAxis`: hand x -> smoothed value in [-1, 1] with calibrated center and dead zone; `update(None)` decays to 0. |
+| `handkit/worker.py` | `TrackerThread(tracker)`: `start() -> bool`, `latest() -> HandFrame`, idempotent `stop()`. Use it in games so camera reads never block the frame loop. |
 
 `handkit/__init__.py` is a docstring-only package marker. Shared pure logic also lives in `hub_app/config.py`, `hub_app/launcher.py` and `hub_app/selection.py`; see `AGENTS.md`.
 

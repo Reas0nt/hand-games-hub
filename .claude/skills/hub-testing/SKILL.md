@@ -31,6 +31,9 @@ Keep logic in pure modules — `handkit/env.py`, `handkit/gestures.py`, `hub_app
 | `tests/test_launcher.py` | Command, python override, failure summary, env forwarding, exit codes. |
 | `tests/test_gestures.py` | Pinch ratio, hysteresis, hold-to-confirm; imports from `handkit.gestures`. |
 | `tests/test_selection.py` | X-to-index mapping and selection hysteresis. |
+| `tests/test_axis.py`, `tests/test_tracker_thread.py` | Steering axis rules; camera thread lifecycle with a fake tracker. |
+| `tests/test_thinkgear.py`, `tests/test_eeg_signal.py`, `tests/test_eeg_source.py` | ThinkGear parsing, calibration/filter, simulated and serial sources (fake opener, no device). |
+| `tests/test_escape_drive_logic.py` | Escape Drive speed bands, brake hold, spawning, collisions, chaser. |
 
 ## Scope
 
