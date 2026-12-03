@@ -2,7 +2,7 @@ import math
 
 import pytest
 
-from hub_app.gestures import HoldConfirm, PinchDetector, pinch_ratio
+from handkit.gestures import HoldConfirm, PinchDetector, pinch_ratio
 
 
 def make_landmarks(thumb_tip, index_tip, wrist=(0.0, 0.0), middle_mcp=(0.0, 1.0)):

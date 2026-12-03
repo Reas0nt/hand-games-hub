@@ -7,11 +7,12 @@ from pathlib import Path
 
 import pygame
 
-from hub_app.config import ConfigError, GameEntry, load_games
-from hub_app.gestures import MIDDLE_MCP, HoldConfirm, PinchDetector, pinch_ratio
+from handkit import env
+from handkit.gestures import MIDDLE_MCP, HoldConfirm, PinchDetector, pinch_ratio
+from handkit.tracker import HandFrame, HandTracker
+from hub_app.config import ConfigError, GameEntry, discover_games
 from hub_app.launcher import run_game
 from hub_app.selection import SelectionTracker
-from hub_app.tracker import HandFrame, HandTracker
 from hub_app.ui import THUMB_SIZE, draw_hub, draw_message, load_thumbnail, make_fonts
 
 RETURN_COOLDOWN_S = 2.0
@@ -26,19 +27,12 @@ CAMERA_UNAVAILABLE_TEXT = "Camera not available - use keyboard"
 
 
 def open_display() -> pygame.Surface:
-    if os.environ.get("HUB_WINDOWED") == "1":
+    if env.windowed():
         screen = pygame.display.set_mode(WINDOW_SIZE)
     else:
         screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
     pygame.display.set_caption("Game Hub")
     return screen
-
-
-def camera_index_from_env() -> int:
-    try:
-        return int(os.environ.get("HUB_CAMERA_INDEX", "0"))
-    except ValueError:
-        return 0
 
 
 def open_tracker(tracker: HandTracker, model_path: Path) -> str | None:
@@ -61,7 +55,8 @@ def launch_game(
     time.sleep(GAME_EXIT_PAUSE_S)
 
     pygame.display.quit()
-    result = run_game(game, sys.executable)
+    game_env = env.child_env(os.environ, env.REPO_ROOT, model_path, tracker.camera_index)
+    result = run_game(game, sys.executable, game_env)
 
     pygame.display.init()
     open_display()
@@ -84,11 +79,12 @@ def launch_game(
 
 
 def main() -> int:
-    hub_root = Path(__file__).resolve().parent.parent
-    model_path = hub_root / "models" / "hand_landmarker.task"
+    hub_root = env.REPO_ROOT
+    model_path = env.model_path()
+    camera_index = env.camera_index()
 
     try:
-        games = load_games(hub_root / "games.json", hub_root)
+        games = discover_games(hub_root / "games", hub_root)
     except ConfigError as exc:
         print(f"Configuration error: {exc}", file=sys.stderr)
         return 1
@@ -98,7 +94,7 @@ def main() -> int:
     fonts = make_fonts()
     thumbs = [load_thumbnail(g.thumbnail, THUMB_SIZE) for g in games]
 
-    tracker = HandTracker(model_path, camera_index_from_env())
+    tracker = HandTracker(model_path, camera_index)
     error_text = open_tracker(tracker, model_path)
     error_until = time.monotonic() + ERROR_DISPLAY_S if error_text else 0.0
 

@@ -1,3 +1,4 @@
+import os
 import sys
 from pathlib import Path
 
@@ -92,3 +93,34 @@ def test_run_game_zero_exit_reports_success(tmp_path):
 
     assert result.ok is True
     assert result.returncode == 0
+
+
+def test_run_game_forwards_env_to_the_child(tmp_path, capfd):
+    (tmp_path / "main.py").write_text(
+        "import os\nprint(os.environ.get('HANDKIT_TEST_ENV', 'missing'))\n",
+        encoding="utf-8",
+    )
+    game = make_game(tmp_path)
+    env = dict(os.environ)
+    env["HANDKIT_TEST_ENV"] = "forwarded"
+
+    result = run_game(game, sys.executable, env)
+
+    out, _ = capfd.readouterr()
+    assert result.ok is True
+    assert "forwarded" in out
+
+
+def test_run_game_without_env_inherits_the_parent_environment(tmp_path, monkeypatch, capfd):
+    monkeypatch.setenv("HANDKIT_TEST_ENV", "inherited")
+    (tmp_path / "main.py").write_text(
+        "import os\nprint(os.environ.get('HANDKIT_TEST_ENV', 'missing'))\n",
+        encoding="utf-8",
+    )
+    game = make_game(tmp_path)
+
+    result = run_game(game, sys.executable)
+
+    out, _ = capfd.readouterr()
+    assert result.ok is True
+    assert "inherited" in out

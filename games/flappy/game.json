@@ -1,0 +1,9 @@
+{
+  "id": "flappy",
+  "title": "Flappy Hand",
+  "description": "Raise and lower your hand to fly.",
+  "entry": "flappy_cam.py",
+  "thumbnail": null,
+  "python": null,
+  "order": 20
+}
